@@ -1,0 +1,28 @@
+CREATE TABLE IF NOT EXISTS devices (
+  mac_address VARCHAR(32) PRIMARY KEY
+);
+
+CREATE TABLE IF NOT EXISTS readings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  mac_address VARCHAR(32) NOT NULL,
+  thermistor_temp FLOAT NOT NULL,
+  prediction VARCHAR(32) NOT NULL,
+  confidence FLOAT NOT NULL,
+  pixels JSON NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (mac_address) REFERENCES devices(mac_address)
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(64) UNIQUE NOT NULL,
+  password_hash VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  session_token VARCHAR(128) NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);

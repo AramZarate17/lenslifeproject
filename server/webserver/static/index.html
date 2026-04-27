@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>TA7 Thermal Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .row { display: flex; gap: 20px; align-items: flex-start; }
+    .card { border: 1px solid #ddd; padding: 12px; border-radius: 8px; width: 320px; }
+    canvas { border: 1px solid #333; image-rendering: pixelated; }
+    button { padding: 8px 12px; margin-right: 8px; }
+    .small { color: #444; font-size: 14px; }
+    pre { background: #f7f7f7; padding: 10px; border-radius: 6px; overflow: auto; max-height: 220px; }
+  </style>
+</head>
+
+<body>
+  <form method="post" action="/logout" style="margin-bottom:20px;">
+  <button>Logout</button>
+</form>
+  <h1>Thermal Heatmap (canvas)</h1>
+  <p class="small">
+    Shows <b>thermal</b> pixels, <b>thermistor</b> temperature, and model <b>prediction</b>.
+  </p>
+
+  <div class="row">
+    <div class="card">
+      <h3>Live</h3>
+      <canvas id="heatmap" width="160" height="160"></canvas>
+      <p>thermistor: <span id="therm">--</span> °C</p>
+      <p>prediction: <span id="pred">--</span> (<span id="conf">--</span>)</p>
+
+      <div style="margin-top:10px;">
+        <button onclick="sendCmd('get_one')">Get one</button>
+        <button onclick="sendCmd('start_continuous')">Start continuous</button>
+        <button onclick="sendCmd('stop')">Stop</button>
+      </div>
+
+      <p class="small" id="wsStatus">WebSocket: connecting...</p>
+    </div>
+
+    <div class="card">
+      <h3>Stored readings</h3>
+      <button onclick="loadReadings()">Refresh DB</button>
+      <p class="small">Shows newest few rows from /api/readings</p>
+      <pre id="dbOut">[]</pre>
+    </div>
+  </div>
+
+<script>
+  // heatmap drawing
+  const canvas = document.getElementById("heatmap");
+  const ctx = canvas.getContext("2d");
+  const SCALE = 20; 
+
+  function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+
+  // simple blue->red gradient
+  function colorFor(t) {
+    const r = Math.floor(255 * t);
+    const b = Math.floor(255 * (1 - t));
+    return `rgb(${r},0,${b})`;
+  }
+
+  function drawHeatmap(pixels) {
+    if (!Array.isArray(pixels) || pixels.length !== 64) return;
+
+    // normalize based on min/max in this frame
+    let mn = pixels[0], mx = pixels[0];
+    for (const v of pixels) { if (v < mn) mn = v; if (v > mx) mx = v; }
+    const range = (mx - mn) || 1.0;
+
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        const v = pixels[y * 8 + x];
+        const t = clamp01((v - mn) / range);
+        ctx.fillStyle = colorFor(t);
+        ctx.fillRect(x * SCALE, y * SCALE, SCALE, SCALE);
+      }
+    }
+  }
+
+  // commands
+  async function sendCmd(cmd) {
+    const resp = await fetch("/api/command", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({command: cmd})
+    });
+    if (!resp.ok) {
+      alert("Command failed: " + resp.status);
+    }
+  }
+
+  // load DB readings 
+  async function loadReadings() {
+    const resp = await fetch("/api/readings");
+    const data = await resp.json();
+    document.getElementById("dbOut").textContent = JSON.stringify(data.slice(-5), null, 2);
+  }
+  loadReadings();
+
+  const wsStatus = document.getElementById("wsStatus");
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+
+  ws.onopen = () => { wsStatus.textContent = "WebSocket: connected"; };
+  ws.onclose = () => { wsStatus.textContent = "WebSocket: closed"; };
+  ws.onerror = () => { wsStatus.textContent = "WebSocket: error"; };
+
+  ws.onmessage = (evt) => {
+    try {
+      const msg = JSON.parse(evt.data);
+      if (msg.pixels) drawHeatmap(msg.pixels);
+      if (msg.thermistor_temp !== undefined) document.getElementById("therm").textContent = msg.thermistor_temp.toFixed(2);
+      if (msg.prediction) document.getElementById("pred").textContent = msg.prediction;
+      if (msg.confidence !== undefined) document.getElementById("conf").textContent = msg.confidence.toFixed(3);
+    } catch (e) {
+      console.log("bad ws msg", e);
+    }
+  };
+</script>
+</body>
+</html>
