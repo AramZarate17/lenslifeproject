@@ -2,122 +2,286 @@
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>TA7 Thermal Dashboard</title>
+  <title>LensLife Dashboard</title>
+
   <style>
-    body { font-family: Arial, sans-serif; margin: 20px; }
-    .row { display: flex; gap: 20px; align-items: flex-start; }
-    .card { border: 1px solid #ddd; padding: 12px; border-radius: 8px; width: 320px; }
-    canvas { border: 1px solid #333; image-rendering: pixelated; }
-    button { padding: 8px 12px; margin-right: 8px; }
-    .small { color: #444; font-size: 14px; }
-    pre { background: #f7f7f7; padding: 10px; border-radius: 6px; overflow: auto; max-height: 220px; }
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f8fb;
+      color: #172033;
+    }
+
+    header {
+      background: linear-gradient(135deg, #dff7ff, #ffffff);
+      padding: 28px 40px;
+      border-bottom: 1px solid #d8e6ef;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 34px;
+      color: #0f3d5e;
+    }
+
+    .brand p {
+      margin: 6px 0 0;
+      color: #5d6b78;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 15px;
+      cursor: pointer;
+      background: #0f87a8;
+      color: white;
+    }
+
+    button.secondary {
+      background: white;
+      color: #0f3d5e;
+      border: 1px solid #cddde7;
+    }
+
+    .container {
+      padding: 30px 40px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid #dbe7ef;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(15, 61, 94, 0.06);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      color: #0f3d5e;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #e8f8ef;
+      color: #1f7a45;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+
+    .danger {
+      background: #ffe8e8;
+      color: #b42323;
+    }
+
+    .warning {
+      background: #fff4df;
+      color: #9a6500;
+    }
+
+    .reading-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .reading {
+      background: #f7fbfd;
+      border: 1px solid #dceaf2;
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .reading span {
+      color: #6b7a88;
+      font-size: 14px;
+    }
+
+    .reading strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 24px;
+      color: #0f3d5e;
+    }
+
+    .actions {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    pre {
+      background: #f7fbfd;
+      border: 1px solid #dceaf2;
+      border-radius: 14px;
+      padding: 14px;
+      overflow: auto;
+      max-height: 220px;
+      font-size: 13px;
+    }
+
+    .small {
+      color: #627282;
+      font-size: 14px;
+    }
+
+    .connection {
+      margin-top: 14px;
+      color: #627282;
+      font-size: 14px;
+    }
   </style>
 </head>
 
 <body>
-  <form method="post" action="/logout" style="margin-bottom:20px;">
-  <button>Logout</button>
-</form>
-  <h1>Thermal Heatmap (canvas)</h1>
-  <p class="small">
-    Shows <b>thermal</b> pixels, <b>thermistor</b> temperature, and model <b>prediction</b>.
-  </p>
 
-  <div class="row">
-    <div class="card">
-      <h3>Live</h3>
-      <canvas id="heatmap" width="160" height="160"></canvas>
-      <p>thermistor: <span id="therm">--</span> °C</p>
-      <p>prediction: <span id="pred">--</span> (<span id="conf">--</span>)</p>
-
-      <div style="margin-top:10px;">
-        <button onclick="sendCmd('get_one')">Get one</button>
-        <button onclick="sendCmd('start_continuous')">Start continuous</button>
-        <button onclick="sendCmd('stop')">Stop</button>
-      </div>
-
-      <p class="small" id="wsStatus">WebSocket: connecting...</p>
-    </div>
-
-    <div class="card">
-      <h3>Stored readings</h3>
-      <button onclick="loadReadings()">Refresh DB</button>
-      <p class="small">Shows newest few rows from /api/readings</p>
-      <pre id="dbOut">[]</pre>
-    </div>
+<header>
+  <div class="brand">
+    <h1>LensLife</h1>
+    <p>Smart contact lens case dashboard</p>
   </div>
 
+  <form method="post" action="/logout">
+    <button class="secondary">Logout</button>
+  </form>
+</header>
+
+<main class="container">
+
+<div class="grid">
+
+  <div class="card">
+    <h2>Lens Safety Status</h2>
+
+    <div id="badge" class="status-badge">
+      Waiting for data
+    </div>
+
+    <div class="reading-grid">
+      <div class="reading">
+        <span>Status</span>
+        <strong id="status">--</strong>
+      </div>
+
+      <div class="reading">
+        <span>Confidence</span>
+        <strong id="conf">--</strong>
+      </div>
+
+      <div class="reading">
+        <span>Temperature</span>
+        <strong><span id="temp">--</span> °C</strong>
+      </div>
+
+      <div class="reading">
+        <span>Device</span>
+        <strong id="device">--</strong>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button onclick="sendCmd('get_one')">Check Case</button>
+      <button onclick="sendCmd('start_continuous')">Monitor</button>
+      <button class="secondary" onclick="sendCmd('stop')">Stop</button>
+    </div>
+
+    <p class="connection" id="wsStatus">WebSocket: connecting...</p>
+  </div>
+
+  <div class="card">
+    <h2>Stored Readings</h2>
+    <button onclick="loadReadings()">Refresh</button>
+    <pre id="dbOut">[]</pre>
+  </div>
+
+</div>
+
+</main>
+
 <script>
-  // heatmap drawing
-  const canvas = document.getElementById("heatmap");
-  const ctx = canvas.getContext("2d");
-  const SCALE = 20; 
 
-  function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+async function sendCmd(cmd) {
+  await fetch("/api/command", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({command: cmd})
+  });
+}
 
-  // simple blue->red gradient
-  function colorFor(t) {
-    const r = Math.floor(255 * t);
-    const b = Math.floor(255 * (1 - t));
-    return `rgb(${r},0,${b})`;
+async function loadReadings() {
+  const resp = await fetch("/api/readings");
+  const data = await resp.json();
+
+  document.getElementById("dbOut").textContent =
+    JSON.stringify(data.slice(-5), null, 2);
+
+  if (data.length > 0) {
+    update(data[data.length - 1]);
   }
+}
 
-  function drawHeatmap(pixels) {
-    if (!Array.isArray(pixels) || pixels.length !== 64) return;
+function update(msg) {
 
-    // normalize based on min/max in this frame
-    let mn = pixels[0], mx = pixels[0];
-    for (const v of pixels) { if (v < mn) mn = v; if (v > mx) mx = v; }
-    const range = (mx - mn) || 1.0;
+  document.getElementById("device").textContent = msg.mac_address || "--";
 
-    for (let y = 0; y < 8; y++) {
-      for (let x = 0; x < 8; x++) {
-        const v = pixels[y * 8 + x];
-        const t = clamp01((v - mn) / range);
-        ctx.fillStyle = colorFor(t);
-        ctx.fillRect(x * SCALE, y * SCALE, SCALE, SCALE);
-      }
+  if (msg.prediction) {
+    document.getElementById("status").textContent = msg.prediction;
+
+    const badge = document.getElementById("badge");
+    badge.className = "status-badge";
+
+    const p = msg.prediction.toLowerCase();
+
+    if (p.includes("safe")) {
+      badge.textContent = "Safe";
+    } else {
+      badge.textContent = "Potential Issue";
+      badge.classList.add("danger");
     }
   }
 
-  // commands
-  async function sendCmd(cmd) {
-    const resp = await fetch("/api/command", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({command: cmd})
-    });
-    if (!resp.ok) {
-      alert("Command failed: " + resp.status);
-    }
+  if (msg.confidence !== undefined) {
+    document.getElementById("conf").textContent =
+      msg.confidence.toFixed(2);
   }
 
-  // load DB readings 
-  async function loadReadings() {
-    const resp = await fetch("/api/readings");
-    const data = await resp.json();
-    document.getElementById("dbOut").textContent = JSON.stringify(data.slice(-5), null, 2);
+  if (msg.thermistor_temp !== undefined) {
+    document.getElementById("temp").textContent =
+      msg.thermistor_temp.toFixed(1);
   }
-  loadReadings();
+}
 
-  const wsStatus = document.getElementById("wsStatus");
-  const ws = new WebSocket(`ws://${location.host}/ws`);
+loadReadings();
 
-  ws.onopen = () => { wsStatus.textContent = "WebSocket: connected"; };
-  ws.onclose = () => { wsStatus.textContent = "WebSocket: closed"; };
-  ws.onerror = () => { wsStatus.textContent = "WebSocket: error"; };
+const ws = new WebSocket(`ws://${location.host}/ws`);
 
-  ws.onmessage = (evt) => {
-    try {
-      const msg = JSON.parse(evt.data);
-      if (msg.pixels) drawHeatmap(msg.pixels);
-      if (msg.thermistor_temp !== undefined) document.getElementById("therm").textContent = msg.thermistor_temp.toFixed(2);
-      if (msg.prediction) document.getElementById("pred").textContent = msg.prediction;
-      if (msg.confidence !== undefined) document.getElementById("conf").textContent = msg.confidence.toFixed(3);
-    } catch (e) {
-      console.log("bad ws msg", e);
-    }
-  };
+ws.onopen = () => {
+  document.getElementById("wsStatus").textContent = "Connected";
+};
+
+ws.onmessage = (evt) => {
+  const msg = JSON.parse(evt.data);
+  update(msg);
+};
+
 </script>
+
 </body>
 </html>

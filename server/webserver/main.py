@@ -110,20 +110,83 @@ async def read_credentials(request: Request) -> tuple[str, str]:
 
 def auth_page_html() -> str:
     return """
-    <h2>Register</h2>
-    <form method="post" action="/register">
-      <input name="username" placeholder="username" required/>
-      <input name="password" type="password" placeholder="password" required/>
-      <button>Register</button>
-    </form>
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>LensLife Login</title>
 
-    <h2>Login</h2>
-    <form method="post" action="/login">
-      <input name="username" placeholder="username" required/>
-      <input name="password" type="password" placeholder="password" required/>
-      <button>Login</button>
-    </form>
-    """
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      font-family: Arial;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg,#dff7ff,#ffffff);
+    }
+
+    .box {
+      background: white;
+      padding: 40px;
+      border-radius: 16px;
+      width: 320px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      text-align: center;
+      color: #0f3d5e;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      background: #0f87a8;
+      color: white;
+      border: none;
+      border-radius: 8px;
+    }
+
+    .alt {
+      background: #0f3d5e;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="box">
+  <h1>LensLife</h1>
+
+  <h3>Login</h3>
+  <form method="post" action="/login">
+    <input name="username" placeholder="Username" required/>
+    <input name="password" type="password" placeholder="Password" required/>
+    <button>Login</button>
+  </form>
+
+  <h3>Create Account</h3>
+  <form method="post" action="/register">
+    <input name="username" placeholder="Username" required/>
+    <input name="password" type="password" placeholder="Password" required/>
+    <button class="alt">Register</button>
+  </form>
+</div>
+
+</body>
+</html>
+"""
 
 # WebSocket manager
 class ConnectionManager:
